@@ -126,7 +126,7 @@ class KernelPatrimonioResult:
     dry_powder_result: Optional[DryPowderProtocolResult]
 
 
-def build_kernel_results() -> Tuple[
+def build_kernel_results(*, confirmed_daily_drawdown: Optional[float] = None) -> Tuple[
     KernelMarketResult, Optional[Dict[str, KernelPatrimonioResult]]
 ]:
     """
@@ -204,6 +204,7 @@ def build_kernel_results() -> Tuple[
                 ledger_state,
                 combined.posture_ceiling,
                 human_approval_above_ceiling=human_approval_above_ceiling,
+                confirmed_daily_drawdown=confirmed_daily_drawdown,
             )
             if dp_inputs is not None:
                 dp_result = DryPowderProtocol().evaluate(dp_inputs)

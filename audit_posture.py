@@ -66,11 +66,13 @@ mejor caso, tan permisivo o mas que la postura real -- nunca menos.
 
 from engine.evidence_quality_gate import PREDICTIVE_VALIDATION_NOT_DEMONSTRATED
 from engine.kernel import build_kernel_results
+from loaders.sp500_daily_loader import confirmed_sp500_drawdown, load_daily_sp500
 
 
 def main() -> None:
 
-    market, by_patrimonio = build_kernel_results()
+    drawdown = confirmed_sp500_drawdown(load_daily_sp500())
+    market, by_patrimonio = build_kernel_results(confirmed_daily_drawdown=drawdown)
 
     print("=" * 70)
     print("SOP RESEARCH ENGINE")
@@ -84,6 +86,8 @@ def main() -> None:
     print("restrictive than the real posture -- never less.")
     print()
     print(f"predictive_validation_status used: {PREDICTIVE_VALIDATION_NOT_DEMONSTRATED}")
+    daily = f"{drawdown:.2%}" if drawdown is not None else "unavailable or not current"
+    print(f"Daily S&P 500 drawdown used for first-tranche threshold: {daily}")
     print("  (reflects RE-PRED.16's confirmed finding -- not automatic)")
     print()
     print(f"Evidence Quality state: {market.evidence_quality_result.state}")

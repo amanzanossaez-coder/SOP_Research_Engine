@@ -315,6 +315,7 @@ def to_dry_powder_protocol_inputs(
     ledger_state: LedgerEpisodeState,
     current_posture: str,
     human_approval_above_ceiling: bool = False,
+    confirmed_daily_drawdown: Optional[float] = None,
 ) -> Optional[DryPowderProtocolInputs]:
     """
     RE-041.5 -- assembles a DryPowderProtocolInputs from this module's
@@ -352,6 +353,7 @@ def to_dry_powder_protocol_inputs(
         ),
         highest_posture_in_episode=ledger_state.highest_posture_in_episode,
         human_approval_above_ceiling=human_approval_above_ceiling,
+        confirmed_daily_drawdown=confirmed_daily_drawdown,
     )
 
 

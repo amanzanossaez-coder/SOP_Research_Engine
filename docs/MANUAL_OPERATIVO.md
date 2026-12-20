@@ -36,7 +36,17 @@ Hoy: Dry Powder Protocol y Human Approval.
   puede desplegar un tramo y cuál sería el importe — la decisión de
   ejecutarlo es siempre tuya.
 
-**Las 4 reglas clave:**
+**Alerta y entrada.** Al caer un 10% desde el máximo de cierre del S&P 500,
+el panel marca **alerta crítica** en cuanto recibe un cierre publicado;
+puede señalar un cierre provisional de Cboe, pero no vigila cotizaciones
+intradía. A partir de una caída del **15%** en el último cierre confirmado
+por FRED, se puede evaluar el **primer tramo**. Por sí solo, ese cierre
+no abre el episodio mensual de Shiller ni autoriza a comprar. Siguen
+haciendo falta un episodio activo, el registro de pólvora, una postura
+que permita desplegar y la aprobación humana vigente para esa postura.
+Sin cierre confirmado al día, no se habilita el primer tramo.
+
+**Las 4 reglas de tamaño y cadencia:**
 
 1.  **Porcentaje sobre lo que queda, no sobre el total inicial.** Cada
     tramo usa un % de la pólvora seca *restante* (12% en `Deploy
@@ -150,15 +160,15 @@ nunca se borran ni se sobrescriben filas pasadas:**
 
 ### 1.3 Guía de respuestas del script
 
-`audit_posture.py` te da, por patrimonio, uno de estos cuatro estados
-exactos:
+`audit_posture.py` te da, por patrimonio, uno de estos estados:
 
 | Mensaje del script | Qué significa | Qué hacer |
 |---|---|---|
 | `posture no deployment` | La postura de hoy no autoriza desplegar nada. | No desplegar. |
+| `first tranche threshold not met` | Falta un cierre diario confirmado, o la caída es inferior al 15% desde el máximo. | No abrir el primer tramo. |
 | `cadence not met` | Aún no toca otro tramo. | Esperar. |
 | `ceiling reached` | Ya se alcanzó el techo acumulado aplicable: 40%, 80% o 90%, según postura y Human Approval extraordinario. | No desplegar más. |
-| `authorized` | El sistema autoriza un tramo y calcula `authorized_amount`. | Decides si lo ejecutas. |
+| `authorized` | El protocolo calcula `authorized_amount`; no sustituye a Human Approval. | Comprueba que la aprobación esté vigente y cubra la postura antes de decidir. |
 
 > **`ceiling reached`, en detalle:** puede significar una de tres
 > cosas: el 40% en `Deploy Partially` (sin excepción posible); el 80%

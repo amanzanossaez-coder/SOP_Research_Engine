@@ -9,6 +9,7 @@ supplies the episode snapshot), so there is no real-pipeline section
 here the way personal_capacity_facts_gate's test file has one.
 """
 
+from dataclasses import replace
 from pathlib import Path
 import sys
 
@@ -22,6 +23,7 @@ from engine.dry_powder_protocol import (
     CADENCE_NOT_MET,
     CEILING_FRACTION_AGGRESSIVE_EXTENDED,
     CEILING_REACHED,
+    FIRST_TRANCHE_THRESHOLD_NOT_MET,
     POSTURE_NO_DEPLOYMENT,
     DryPowderProtocol,
     DryPowderProtocolInputs,
@@ -76,19 +78,25 @@ def main() -> None:
     # -- First tranche of the episode: no prior deployment, cadence --
     # -- fields both None -- bypasses cadence, authorizes --
 
-    first_tranche = protocol.evaluate(
-        DryPowderProtocolInputs(
-            current_posture=DEPLOY_PARTIALLY,
-            initial_dry_powder=100.0,
-            remaining_dry_powder=100.0,
-            cum_deployed_in_episode=0.0,
-            days_since_last_deployment=None,
-            drawdown_pp_since_last_deployment=None,
-            highest_posture_in_episode=DEPLOY_PARTIALLY,
-        )
+    first_inputs = DryPowderProtocolInputs(
+        current_posture=DEPLOY_PARTIALLY,
+        initial_dry_powder=100.0,
+        remaining_dry_powder=100.0,
+        cum_deployed_in_episode=0.0,
+        days_since_last_deployment=None,
+        drawdown_pp_since_last_deployment=None,
+        highest_posture_in_episode=DEPLOY_PARTIALLY,
+        confirmed_daily_drawdown=-0.15,
     )
+    first_tranche = protocol.evaluate(first_inputs)
     assert_equal("first_tranche_status", first_tranche.status, AUTHORIZED)
     assert_close("first_tranche_amount", first_tranche.authorized_amount, 12.0)
+    for drawdown in (None, float("nan"), -0.10, -0.14999):
+        result = protocol.evaluate(replace(first_inputs, confirmed_daily_drawdown=drawdown))
+        assert_equal(f"first_{drawdown}_status", result.status, FIRST_TRANCHE_THRESHOLD_NOT_MET)
+        assert_equal(f"first_{drawdown}_amount", result.authorized_amount, 0.0)
+    deeper = protocol.evaluate(replace(first_inputs, confirmed_daily_drawdown=-0.20))
+    assert_equal("first_deeper_status", deeper.status, AUTHORIZED)
 
     # -- Cadence not met: 10 days, 2pp drawdown in Partially (needs --
     # -- 30 days OR 5.0pp) --
@@ -98,7 +106,7 @@ def main() -> None:
             current_posture=DEPLOY_PARTIALLY,
             initial_dry_powder=100.0,
             remaining_dry_powder=100.0,
-            cum_deployed_in_episode=0.0,
+            cum_deployed_in_episode=1.0,
             days_since_last_deployment=10,
             drawdown_pp_since_last_deployment=2.0,
             highest_posture_in_episode=DEPLOY_PARTIALLY,
@@ -114,7 +122,7 @@ def main() -> None:
             current_posture=DEPLOY_PARTIALLY,
             initial_dry_powder=100.0,
             remaining_dry_powder=100.0,
-            cum_deployed_in_episode=0.0,
+            cum_deployed_in_episode=1.0,
             days_since_last_deployment=31,
             drawdown_pp_since_last_deployment=1.0,
             highest_posture_in_episode=DEPLOY_PARTIALLY,
@@ -130,7 +138,7 @@ def main() -> None:
             current_posture=DEPLOY_PARTIALLY,
             initial_dry_powder=100.0,
             remaining_dry_powder=100.0,
-            cum_deployed_in_episode=0.0,
+            cum_deployed_in_episode=1.0,
             days_since_last_deployment=5,
             drawdown_pp_since_last_deployment=5.5,
             highest_posture_in_episode=DEPLOY_PARTIALLY,

@@ -85,6 +85,8 @@ resurrection of this one, which was scoped to the 80/90 gap only.
 from dataclasses import dataclass
 from typing import Optional
 
+from math import isclose, isfinite
+
 from engine.gate_combination import (
     BLOCKED,
     DEPLOY_AGGRESSIVELY,
@@ -104,6 +106,8 @@ _KNOWN_POSTURES = set(POSTURE_ORDER) | {BLOCKED}
 
 
 POSTURE_NO_DEPLOYMENT = "posture no deployment"
+FIRST_TRANCHE_THRESHOLD_NOT_MET = "first tranche threshold not met"
+FIRST_TRANCHE_DRAWDOWN = -0.15
 CADENCE_NOT_MET = "cadence not met"
 CEILING_REACHED = "ceiling reached"
 # RE-C -- kept for status-string schema stability (see module
@@ -167,6 +171,7 @@ class DryPowderProtocolInputs:
     drawdown_pp_since_last_deployment: Optional[float]
     highest_posture_in_episode: str
     human_approval_above_ceiling: bool = False
+    confirmed_daily_drawdown: Optional[float] = None
 
 
 @dataclass(frozen=True)
@@ -238,6 +243,22 @@ class DryPowderProtocol:
                     "deployment (RE-033.1)"
                 ),
             )
+
+        # A first tranche needs a confirmed daily close at least 15% below
+        # the reference high, in addition to the monthly episode and gates.
+        if inputs.cum_deployed_in_episode <= 0:
+            drawdown = inputs.confirmed_daily_drawdown
+            valid = drawdown is not None and isfinite(drawdown) and -1 < drawdown <= 0
+            if not valid or (drawdown > FIRST_TRANCHE_DRAWDOWN
+                             and not isclose(drawdown, FIRST_TRANCHE_DRAWDOWN, rel_tol=0, abs_tol=1e-12)):
+                return DryPowderProtocolResult(
+                    status=FIRST_TRANCHE_THRESHOLD_NOT_MET,
+                    authorized_amount=0.0,
+                    reason=(
+                        f"first tranche requires a confirmed daily drawdown of {FIRST_TRANCHE_DRAWDOWN:.0%} or deeper"
+                        if valid else "first tranche requires a current and confirmed daily close"
+                    ),
+                )
 
         # Step 2 -- ratchet: active ceiling posture is whichever of
         # current / highest-so-far is more permissive (module
